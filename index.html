@@ -263,6 +263,54 @@ function endsRight(heardN, w){
 // Did any of the recognizer's guesses match this word?
 // Hebrew only: the recognizer is set to Hebrew (he-IL), and anything it writes in English letters is ignored
 function hebrewOnly(t){ return (t || '').replace(/[A-Za-z][A-Za-z'’\-]*/g, ' ').replace(/\s+/g, ' ').trim(); }
+// ── Practice sounds (no meaning, like תַּבָּשׁ or שָׁשַׁ) ──
+// The Hebrew recognizer only writes real words, so it turns a practice sound into the nearest real word(s):
+// תַּבָּשׁ → "תה באש", שָׁבַּ → "שבא". So for these we compare the consonant SOUNDS, not the spelling:
+// sound-alike letters count as one (כ/ק/ח, ת/ט, ס/ש, ב/ו), silent and vowel letters (א ה ע י) are ignored,
+// and the words the recognizer split are joined back together. First and last sound must match;
+// in a longer word one sound in the middle may be off.
+function soundClass(c){ return /[כקח]/.test(c) ? 'K' : /[תט]/.test(c) ? 'T' : /[סש]/.test(c) ? 'S' : /[בו]/.test(c) ? 'V' : /[פ]/.test(c) ? 'P' : /[צ]/.test(c) ? 'C' : c; }
+function targetSounds(w){
+  if (w._snd) return w._snd;
+  var out = [];
+  w.L.forEach(function(l, i){
+    if (l === ' ') return;
+    var b = normHeb(l.charAt(0)), v = w.V[i] || '';
+    if (/[אהעי]/.test(b)) return;
+    if (b === 'ו' && i > 0 && !v && /ּ|ֹ/.test(l)) return;   // a vav that is only a vowel
+    out.push(soundClass(b));
+  });
+  return (w._snd = out.join(''));
+}
+function heardSounds(n, keepVav){
+  var out = '';
+  for (var i = 0; i < n.length; i++) { var c = n.charAt(i);
+    if (/[אהעי]/.test(c)) continue;
+    if (c === 'ו' && !keepVav && i > 0 && n.charAt(i - 1) !== 'ו') continue;   // ו as a vowel letter (o / u)
+    if (c === 'ו' && i > 0 && n.charAt(i - 1) === 'ו') continue;              // וו = one v
+    out += soundClass(c); }
+  return out;
+}
+function soundsClose(t, h){
+  if (!t || !h) return false;
+  if (t === h) return true;
+  if (t.length < 3) return false;                                         // short sounds must match exactly
+  if (t.charAt(0) !== h.charAt(0) || t.slice(-1) !== h.slice(-1)) return false;
+  return Math.abs(t.length - h.length) <= (t.length >= 4 ? 1 : 0) && editDist(t, h) <= 1;   // 3 sounds: one may be off, none missing
+}
+function practiceMatches(word, guesses){
+  var t = targetSounds(word), cands = [];
+  guesses.forEach(function(h){
+    var ws = hebrewOnly(h).split(/\s+/).map(function(x){ return normHeb(x).replace(/[^א-ת]/g, ''); }).filter(Boolean);
+    for (var a = 0; a < ws.length; a++) for (var b = a; b < Math.min(ws.length, a + 3); b++) cands.push(ws.slice(a, b + 1).join(''));
+  });
+  for (var i = 0; i < cands.length; i++) {
+    var n = cands[i];
+    if (!endsRight(n, word)) continue;
+    if (soundsClose(t, heardSounds(n, false)) || soundsClose(t, heardSounds(n, true))) return true;
+  }
+  return false;
+}
 function heardMatches(word, guesses){
   var target = normHeb(word.w), tLen = target.length, pieces = [], multi = /\s/.test(word.w.trim());
   var letterName = LETTER_NAMES[target];      // a word that is also a letter's name (אָלֶף, בֵּית, עַיִן…)
@@ -271,6 +319,7 @@ function heardMatches(word, guesses){
     var ws = (h || '').split(/\s+/).filter(Boolean);
     ws.forEach(function(w, i){ pieces.push(w); if (multi && i + 1 < ws.length) pieces.push(w + ws[i + 1]); });
   });
+  if (!word.mean && practiceMatches(word, guesses)) return true;   // practice sound: the recognizer only knows real words, so compare the sounds
   for (var i = 0; i < pieces.length; i++) {
     var p = pieces[i]; if (!p) continue;
     var n = normHeb(p).replace(/[^א-ת]/g, '');
