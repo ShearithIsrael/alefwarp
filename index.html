@@ -175,6 +175,9 @@ var SOUND_ALIKE = { 'כ':['ק','ח'], 'ק':['כ'], 'ח':['כ'], 'ת':['ט'], 'ט
   'א':['ע','ה'], 'ע':['א'], 'ב':['ו'], 'ו':['ב'], 'ה':['א'] };
 var LETTER_NAMES = { 'אלפ':'א', 'בית':'ב', 'גימל':'ג', 'דלת':'ד', 'וו':'ו', 'זינ':'ז', 'חית':'ח', 'טית':'ט', 'יוד':'י',
   'כפ':'כ', 'למד':'ל', 'ממ':'מ', 'נונ':'נ', 'סמכ':'ס', 'עינ':'ע', 'פא':'פ', 'צדי':'צ', 'קופ':'ק', 'ריש':'ר', 'שינ':'ש', 'תו':'ת', 'תיו':'ת' };
+// Practice sounds have no meaning, and the Hebrew recognizer only writes real words. These are the real
+// words (or two real words) that sound the same, so the recognizer has something it can write: שָׁבַּ → שבא, תַּבָּשׁ → תא באש.
+var PRACTICE_REAL = {"שָׁשַׁ": ["שש", "ששה", "שא שה", "שא שא", "שאשה"], "שָׁבַּ": ["שבה", "שב", "שבא", "שאבא", "שא בא", "שא בה"], "שָׁתָּ": ["שאתה", "שאת", "שתה", "שא תה", "שא תא", "שא טה"], "שַׁתַּ": ["שאתה", "שאת", "שתה", "שא תה", "שא תא", "שא טה"], "בָּשָׁ": ["באש", "בא שה", "בא שא", "בש", "באשה"], "שַׁבַּשׁ": ["שב אש", "שא באש", "שא בש", "שאב אש"], "תָּשַׁב": ["תא שב", "תא שו", "תשב", "תא שאו", "תא שאב", "תש אב"], "תַּבָּשׁ": ["תא באש", "תא בש"], "תַּבַּת": ["תא בת", "תא באת", "תא בט", "טבת", "תא באט"], "בַּשָׁת": ["בא שאת", "באש את", "באש אט", "בש את", "בש אט", "בא שת"], "שַׁבַּב": ["שבו", "שב או", "שב אב", "שבאו", "שא באב", "שא בו"], "בַּתָּב": ["בת או", "בת אב", "בתו", "בא טו", "באת או", "באת אב"], "תָּתַּב": ["תת אב", "תת או", "תא טו", "תא תו", "תא טאו", "תא תאו"], "בַּבָּת": ["בא בת", "בבת", "באב את", "בא באת", "באב אט", "בא בט"], "תַּבָּת": ["תא בת", "תא באת", "תא בט", "טבת", "תא באט"], "שַׁבַּתָּ": ["שבת", "שב את", "שב אתה", "שב תא", "שבא תא", "שבט"], "בַּשָׁשׁ": ["בא שש", "באש אש", "בשש", "בש אש"], "שַׁמָ": ["שם", "שאם", "שמה", "שמא", "שאמא", "שא מא"], "מַמָ": ["ממה", "מאמא", "ממ", "מא מה", "מא מא", "מאמה"], "שַׁבָּ": ["שבה", "שב", "שבא", "שאבא", "שא בא", "שא בה"], "מָת": ["מת", "מאת", "מאט", "מט"], "מַמַ": ["ממה", "מאמא", "ממ", "מא מה", "מא מא", "מאמה"], "מַתַּ": ["מת", "מאת", "מתה", "מטה", "מאט", "מא תה"], "מַבָּ": ["מא בא", "מא בה", "מאבא", "מב", "מאב"], "בַּמַ": ["בא מה", "במה", "באם", "בא מא", "בם", "באמא"], "שָׁמָ": ["שם", "שאם", "שמה", "שמא", "שאמא", "שא מא"], "תָּמָ": ["תא מה", "תם", "תא מא", "טמא", "תמה", "תאם"], "בָּמָ": ["בא מה", "במה", "באם", "בא מא", "בם", "באמא"], "תַּמַ": ["תא מה", "תם", "תא מא", "טמא", "תמה", "תאם"], "מָשַׁב": ["מא שב", "מא שו", "מש או", "מש אב", "מאש או", "מאש אב"], "מָתַּשׁ": ["מת אש", "מאת אש", "מאט אש", "מט אש", "מא תש"], "מַמָת": ["ממ אט", "ממ את", "מא מת", "מא מאט", "מא מאת", "מא מט"], "בָּמָשׁ": ["באם אש", "בא מש", "בם אש", "בא מאש"], "תָּמַשׁ": ["תם אש", "תא מש", "תא מאש", "תאם אש"], "תַּמַת": ["תא מאת", "תא מת", "תם אט", "תם את", "תא מאט", "תא מט"], "מַבָּשׁ": ["מא באש", "מא בש", "מב אש", "מאב אש"], "מָשַׁשׁ": ["מא שש", "מש אש", "מאש אש", "משש", "משאש"], "הַהָ": ["אה", "הא", "הא הא", "הא אה"], "מָכַ": ["מכה", "מח", "מא כה", "מא כא", "מא חה", "מכ"], "בָּכָ": ["בא כה", "בך", "בא כא", "בא חה", "בכה", "באך"], "כָּכָ": ["כך", "ככה", "כח", "קח", "כא כה", "כא כא"], "רָכַ": ["רך", "רח", "רכה", "רא כה", "רא כא", "רא חא"], "תָּכָ": ["תא כה", "תא כא", "תא חה", "תכה", "תא חא", "תח"], "לְכָ": ["לך", "לח", "לכה", "לחה"], "כַּבָּ": ["כאב", "כב", "כא בא", "כא בה", "קא בא", "קא בה"], "תַּכַ": ["תא כה", "תא כא", "תא חה", "תכה", "תא חא", "תח"], "לַכַּת": ["לך את", "לכת", "לך אט", "לא כת", "לק את", "לק אט"], "בָּכַת": ["בך את", "באחת", "בך אט", "בא כת", "בא כט", "באך אט"], "כָּכַת": ["כך את", "כח את", "קח את", "קח אט", "כך אט", "כח אט"], "תָּכָה": ["תא כה", "תא כא", "תא חה", "תכה", "תא חא", "תח"], "לָכַשׁ": ["לך אש", "לא חש", "לח אש", "לא כש", "לאח אש", "לחש"], "בַּדָ": ["בא דה", "בד", "בא דא", "באד", "בדה"], "שַׁדָ": ["שדה", "שד", "שא דא", "שא דה"], "דָּרָה": ["דר אה", "דר", "דא ראה", "דא רה", "דרה", "דאר"], "הֲמָרָה": ["אמר", "אמרה", "אמר אה", "מר", "מר אה", "אם ראה"], "הֲדָרָה": ["הדר אה", "הדר", "הא דר", "דר", "דר אה", "אדר אה"], "דָּוַ": ["דו", "דא וה", "דא וא", "דאו"], "שָׁוָ": ["שו", "שאו", "שא וה", "שא וא", "שוא", "שוה"], "שְׁוָ": ["שו", "שוא", "שוה"], "וְהָ": ["וה", "וא", "והא"], "וַדָ": ["וא דא", "וא דה", "ודא", "וד", "ודה", "ואד"], "לָוָ": ["לו", "לא וה", "לאו", "לא וא"], "מַוָ": ["מו", "מא וה", "מא וא", "מאו"], "כְּוַ": ["קו", "כו"], "הָוָ": ["הוא", "או", "הו", "וה", "הא וה"], "דָּוַר": ["דור", "דואר", "דו אר", "דא ור", "דאו אר"], "תָּוָה": ["תא וה", "טו", "טו אה", "תו", "תו אה", "תא וא"], "אַוָה": ["או", "או אה", "וה", "אוה", "עו אה"], "אָבָה": ["או", "בה", "בא", "אבא"], "אֲתַר": ["אתר", "עת אר", "את אר", "עט אר", "אט אר", "תאר"], "דָּוָה": ["דו אה", "דו", "דא וה", "דא וא", "דאו", "דאו אה"], "אֲשָׁרָה": ["אשר", "שר", "אשר אה", "שר אה", "עשר אה", "עשר"], "רַאֲוָה": ["רואה", "רע או", "ראו אה", "ראו", "רע וה", "רע אוה"], "כְּצַ": ["קצה", "כץ", "קץ"], "בָּצַ": ["בא צא", "בא צה"], "אָצָ": ["עץ", "צא", "עצה", "אצא", "צה"], "מַצָ": ["מצא", "מצה", "מא צא", "מא צה", "מצ"], "קָצַ": ["קצה", "כץ", "קץ", "כא צא", "כא צה", "קא צא"], "רָצָ": ["רצה", "רץ", "רא צה", "רא צא"], "אָכָה": ["אך", "אך אה", "כה", "אח אה"], "כְּצַד": ["קץ אד", "כץ אד", "כצד"], "אָצָה": ["עץ", "עץ אה", "צא", "עצה", "אצא"], "צְבָת": ["צו את", "צו אט", "צב את", "צב אט", "צואת"], "הַצָב": ["הא צו", "צו", "צאו", "הא צאו", "הצו", "הא צב"], "אָצְתָּ": ["עץ תא", "עץ תה", "עץ טה", "אץ תה", "אץ תא", "אץ טה"], "וְרָצָה": ["ור אצא", "ור צא", "ור צה", "ורצה", "ור אץ", "ורץ"], "וְאָצַר": ["וא צר", "ועץ אר", "וע צר", "וצר", "ועצר"], "צָרַמְתְּ": ["צר אמת", "צר מת", "צא רמת", "צר מט", "צר אמט"], "צָוְאָה": ["צו אה", "צו", "צא וה", "צאו אה", "צאו", "צא וא"], "בְּצַרְתָּ": ["בצר טה", "בצר תה", "בצר תא"], "צַדִי": ["צד", "צא די", "צדי"], "אֲוִי": ["או", "אוי", "וי", "עו", "אא וי"], "דָוִ": ["דו", "דא וי", "דאו"], "בְּרִי": ["בר", "ברי"], "הֲכִי": ["כי", "אך", "הכי", "חי", "אחי"], "תִּירָא": ["טי רע", "תי רע", "תר", "טר", "תר אא", "טר אא"], "רִמָה": ["רמה", "רם אה", "רם", "רי מאה", "רי מה", "רי מא"], "עָשִׁי": ["אש", "שי", "עשי", "אשי", "עש"], "עָתִי": ["את", "עת", "אתי", "אט"], "עָבַ": ["או", "בה", "בא", "אבא"], "צָעִי": ["צא אי", "צא", "צא עי", "צי", "צאי"], "נְעִי": ["נא", "נע", "ני"], "חִכָּ": ["כך", "ככה", "כי כה", "חי כה", "חכה", "כי כא"], "חָבִי": ["כאב", "כב", "כו", "כאבי", "כא בי", "כא וי"], "חִימִי": ["כי מי", "חי מי", "חם", "כמי", "כימי", "חמי"], "יַמִּי": ["ים", "ימי", "יא מי", "יאמי", "יאם"], "הֲיִי": ["אי", "הי", "היי", "האי", "איי"], "יְצִיר": ["יצר", "יציר"], "יִרְאָה": ["יראה", "ירה", "יי רעה", "יי רע", "יי ראה", "יי רה"], "יִוָּכַח": ["יו כך", "יו כח", "יי וכך", "יי וכח", "יו חח", "יו אחח"], "דָּתוֹ": ["דא טו", "דא תו", "דתו"], "אֶת": ["את", "עת", "אט", "ית"], "נִמְצַץ": ["נים צץ", "נמ צץ"], "נָשִׁיחַ": ["נא שיחה", "נא שיח", "נשי כה", "נא שח", "נשי כא", "נשי חה"]};
 var EXTRA_SPELLINGS = {
   // Add hand-picked extras if the recognizer keeps hearing a word some other way, e.g. 'כָּרָה': ['קרה'],
   'סְתָו': ['סתיו'],
@@ -198,6 +201,8 @@ function letterOptions(l, v){
     case 'ה': return v ? ['ה', 'א'] : ['ה', 'א'];
     case 'ו': return dag ? ['ו', 'וו'] : ['ו', 'וו', 'ב'];   // a consonant vav is often written double (מצווה, נצטווה, צוונו)
     case 'י': return v ? ['י', 'יי'] : ['י'];
+    case 'מ': return ['מ', 'נ'];                           // מ and נ are easy to mix up when heard
+    case 'נ': return ['נ', 'מ'];
     default: return [base];
   }
 }
@@ -223,7 +228,7 @@ function buildSpellings(w){
   else if ((lg === 'A' || lg === 'E') && !/[אה]/.test(normHeb(w.L[li].charAt(0)))) slots.push(['', 'א', 'ה']);
   // all the allowed spellings as one pattern (no long lists, so nothing gets cut off)
   var set = { _re: new RegExp('^' + slots.map(function(o){ return '(?:' + o.join('|') + ')'; }).join('') + '$') };
-  (EXTRA_SPELLINGS[w.w] || []).forEach(function(x){ x = normHeb(x); if (x) set[x] = 1; });
+  (EXTRA_SPELLINGS[w.w] || []).concat(PRACTICE_REAL[w.w] || []).forEach(function(x){ x = normHeb(x); if (x) set[x] = 1; });
   set[normHeb(w.w)] = 1;
   return set;
 }
@@ -269,7 +274,7 @@ function hebrewOnly(t){ return (t || '').replace(/[A-Za-z][A-Za-z'’\-]*/g, ' '
 // sound-alike letters count as one (כ/ק/ח, ת/ט, ס/ש, ב/ו), silent and vowel letters (א ה ע י) are ignored,
 // and the words the recognizer split are joined back together. First and last sound must match;
 // in a longer word one sound in the middle may be off.
-function soundClass(c){ return /[כקח]/.test(c) ? 'K' : /[תט]/.test(c) ? 'T' : /[סש]/.test(c) ? 'S' : /[בו]/.test(c) ? 'V' : /[פ]/.test(c) ? 'P' : /[צ]/.test(c) ? 'C' : c; }
+function soundClass(c){ return /[כקח]/.test(c) ? 'K' : /[תט]/.test(c) ? 'T' : /[סש]/.test(c) ? 'S' : /[בו]/.test(c) ? 'V' : /[פ]/.test(c) ? 'P' : /[צ]/.test(c) ? 'C' : /[מנ]/.test(c) ? 'M' : c; }
 function targetSounds(w){
   if (w._snd) return w._snd;
   var out = [];
@@ -298,6 +303,79 @@ function soundsClose(t, h){
   if (t.charAt(0) !== h.charAt(0) || t.slice(-1) !== h.slice(-1)) return false;
   return Math.abs(t.length - h.length) <= (t.length >= 4 ? 1 : 0) && editDist(t, h) <= 1;   // 3 sounds: one may be off, none missing
 }
+// Close enough? (any word) — first sound must match; the longer the word, the more slips the recognizer may make.
+function soundsNear(t, h){
+  if (!t || !h) return false;
+  if (t === h) return true;
+  if (t.charAt(0) !== h.charAt(0)) return false;
+  var L = t.length, d = editDist(t, h), dl = Math.abs(L - h.length);
+  if (L <= 2) return false;
+  if (L === 3) return dl === 0 && d <= 1 && t.slice(-1) === h.slice(-1);
+  if (L <= 5) return dl <= 1 && d <= 1;
+  return dl <= 2 && d <= 2;
+}
+// Numbers: the recognizer often writes a number word as digits (שִׁבְעִים → "70", שֵׁשׁ → "6")
+var NUM_WORDS = { 0:['אפס'], 1:['אחד','אחת','ראשון','ראשונה'], 2:['שתיים','שניים','שני','שתי','שנייה'], 3:['שלוש','שלושה','שלושת','שלישי','שלישית'],
+  4:['ארבע','ארבעה','ארבעת','רביעי','רביעית'], 5:['חמש','חמישה','חמשת','חמישי','חמישית'], 6:['שש','שישה','ששת','שישי','שישית'],
+  7:['שבע','שבעה','שבעת','שביעי','שביעית'], 8:['שמונה','שמונת','שמיני','שמינית'], 9:['תשע','תשעה','תשעת','תשיעי','תשיעית'], 10:['עשר','עשרה','עשרת','עשירי','עשירית'],
+  20:['עשרים'], 30:['שלושים'], 40:['ארבעים'], 50:['חמישים'], 60:['שישים'], 70:['שבעים'], 80:['שמונים'], 90:['תשעים'], 100:['מאה','מאת'], 200:['מאתיים'],
+  1000:['אלף'], 2000:['אלפיים'] };
+function numberWords(n){
+  if (NUM_WORDS[n]) return NUM_WORDS[n];
+  if (n > 10 && n < 20) { var u = NUM_WORDS[n - 10]; return [u[0] + ' עשר', u[1] + ' עשרה', u[0] + ' עשרה']; }
+  if (n > 20 && n < 100 && NUM_WORDS[n - n % 10]) { var t = NUM_WORDS[n - n % 10][0], uu = NUM_WORDS[n % 10]; return [t + ' ו' + uu[0], t + ' ו' + uu[1]]; }
+  return [];
+}
+function withNumberWords(guesses){
+  var out = [];
+  guesses.forEach(function(h){
+    h = h || ''; out.push(h);
+    if (!/\d/.test(h)) return;
+    var variants = [''], parts = h.split(/(\d+)/);
+    parts.forEach(function(p){
+      var opts = /^\d+$/.test(p) ? numberWords(+p) : [p]; if (!opts.length) opts = [p];
+      var next = []; variants.forEach(function(v){ opts.forEach(function(o){ if (next.length < 40) next.push(v + ' ' + o + ' '); }); }); variants = next;
+    });
+    variants.forEach(function(v){ out.push(v.replace(/\s+/g, ' ').trim()); });
+  });
+  return out;
+}
+// Vowel letters still have to fit the nikud: no extra י / ו for vowels the word doesn't have (לימד ≠ לָמַד, חולה ≠ חַלָּה),
+// and a written וֹ / וּ / ִי has to be heard (שלם ≠ שָׁלוֹם, קצר ≠ קָצִיר).
+function vowelLettersOK(word, n){
+  if (word._vl === undefined) {
+    var allowY = 0, allowV = 0, needY = 0, needV = 0;
+    word.L.forEach(function(l, i){
+      if (l === ' ') return;
+      var b = normHeb(l.charAt(0)), v = word.V[i] || '', g = vGroup(v);
+      if (b === 'י') allowY++;
+      if (b === 'ו' || (b === 'ב' && !/ּ/.test(l))) allowV++;
+      if (v.charAt(0) === 'ו') { needV++; allowV++; } else if (g === 'O' || g === 'U') allowV++;
+      if (/י$/.test(v)) { needY++; allowY++; } else if (g === 'I' || g === 'E') allowY++;
+    });
+    word._vl = [allowY, allowV, needY, needV];
+  }
+  var y = (n.replace(/יי/g, 'י').match(/י/g) || []).length, w = (n.replace(/וו/g, 'ו').match(/ו/g) || []).length;
+  return y <= word._vl[0] && w <= word._vl[1] && y >= word._vl[2] && w >= word._vl[3];
+}
+function nearMatches(word, guesses){
+  var t = targetSounds(word), tl = normHeb(word.w).length, cands = [];
+  guesses.forEach(function(h){
+    var ws = hebrewOnly(h).split(/\s+/).map(function(x){ return normHeb(x).replace(/[^א-ת]/g, ''); }).filter(Boolean);
+    for (var a = 0; a < ws.length; a++) for (var b = a; b < Math.min(ws.length, a + 3); b++) {
+      var j = ws.slice(a, b + 1).join(''); cands.push(j);
+      if (j.length > tl && /[והבלכמש]/.test(j.charAt(0))) cands.push(j.slice(1));   // a prefix the recognizer stuck on (ו, ה, ב…)
+    }
+  });
+  for (var i = 0; i < cands.length; i++) {
+    var n = cands[i];
+    if (spellOK(word.spellings, n)) return true;
+    if (t.length <= 3 && !endsRight(n, word)) continue;   // short words: the ending still has to be right
+    if (!vowelLettersOK(word, n)) continue;
+    if (soundsNear(t, heardSounds(n, false)) || soundsNear(t, heardSounds(n, true))) return true;
+  }
+  return false;
+}
 function practiceMatches(word, guesses){
   var t = targetSounds(word), cands = [];
   guesses.forEach(function(h){
@@ -312,6 +390,7 @@ function practiceMatches(word, guesses){
   return false;
 }
 function heardMatches(word, guesses){
+  guesses = withNumberWords(guesses);
   var target = normHeb(word.w), tLen = target.length, pieces = [], multi = /\s/.test(word.w.trim());
   var letterName = LETTER_NAMES[target];      // a word that is also a letter's name (אָלֶף, בֵּית, עַיִן…)
   guesses.forEach(function(h){
@@ -320,6 +399,7 @@ function heardMatches(word, guesses){
     ws.forEach(function(w, i){ pieces.push(w); if (multi && i + 1 < ws.length) pieces.push(w + ws[i + 1]); });
   });
   if (!word.mean && practiceMatches(word, guesses)) return true;   // practice sound: the recognizer only knows real words, so compare the sounds
+  if (nearMatches(word, guesses)) return true;                      // near answers: sound-alike letters, a slip or two in a long word, joined words   // practice sound: the recognizer only knows real words, so compare the sounds
   for (var i = 0; i < pieces.length; i++) {
     var p = pieces[i]; if (!p) continue;
     var n = normHeb(p).replace(/[^א-ת]/g, '');
