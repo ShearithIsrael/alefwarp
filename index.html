@@ -79,6 +79,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .results .y{border-color:var(--green);color:var(--green)} .results .n{border-color:#ff7b7b;color:#ff9a9a}
 .big{font-family:'Press Start 2P',monospace;font-size:clamp(20px,6vw,36px);color:var(--gold);text-shadow:0 0 18px rgba(245,200,66,.6)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7;transition:opacity .35s}
+.wars-link{display:flex;flex-direction:column;align-items:center;gap:4px;margin:14px auto 4px;padding:10px 22px;max-width:300px;text-decoration:none;border-radius:8px;border:2px solid #f5c842;background:linear-gradient(135deg,rgba(245,200,66,.16),rgba(255,79,79,.18));box-shadow:0 0 18px rgba(245,200,66,.35)}
+.wars-link:active{transform:translateY(2px)}
+.wars-link .wl-main{font-family:'Press Start 2P',monospace;font-size:clamp(10px,2.8vw,14px);color:#fdf0d0;letter-spacing:2px;white-space:nowrap}
+.wars-link .wl-sub{font-family:'VT323',monospace;font-size:clamp(15px,3.4vw,19px);color:#ffe39a}
 </style>
 <script src="voices.js" onerror="window.WW_VOICES = window.WW_VOICES || null"></script>
 </head>
@@ -97,6 +101,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   <div class="band-grid" id="band-grid"></div>
   <div class="band-title" style="margin-top:6px">▶ OR PICK ONE LESSON ◀</div>
   <div class="lesson-grid" id="lesson-grid"></div>
+  <a class="wars-link" href="https://alefwars.com/">
+    <span class="wl-main">⚔️ ALEF WARS</span>
+    <span class="wl-sub">◀ Back to the reading quest</span>
+  </a>
 </div>
 
 <!-- READY -->
