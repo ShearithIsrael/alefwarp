@@ -40,6 +40,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .part-btn.done{background:#13402e;border-color:#3de89a;color:#bff5dc}
 .part-btn.cur{border-color:#f5c842;box-shadow:0 0 12px rgba(245,200,66,.6);background:#3a3010;color:#ffe680}
 .part-lab{font-family:'Press Start 2P',monospace;font-size:clamp(8px,2.2vw,10px);color:var(--gold);letter-spacing:2px}
+.mode-row{display:flex;gap:10px;justify-content:center;margin:4px 0 2px}
+.mode-sq{width:clamp(88px,26vw,116px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;border:3px solid #ffffff2e;background:rgba(10,14,40,.7);color:var(--cream);font-family:'VT323',monospace;font-size:clamp(18px,4.6vw,22px);letter-spacing:1px;cursor:pointer;padding:6px;line-height:1}
+.mode-sq .mi{font-size:clamp(24px,7vw,32px);margin-bottom:2px}
+.mode-sq small{font-size:clamp(13px,3.4vw,15px);color:#b9b3e0;letter-spacing:0}
+.mode-sq.on{border-color:var(--blue);background:rgba(60,120,255,.28);box-shadow:0 0 14px rgba(90,160,255,.55)}
 .linkbtn{background:none;border:none;color:var(--blue);font-family:'VT323',monospace;font-size:clamp(18px,4.4vw,22px);text-decoration:underline;cursor:pointer}
 .btn{font-family:'Press Start 2P',monospace;font-size:clamp(11px,3vw,15px);color:#07071a;background:linear-gradient(135deg,#f5c842,#e0a820);border:none;border-radius:6px;padding:14px 22px;cursor:pointer;box-shadow:0 4px 0 #8a5800;letter-spacing:2px}
 .btn.sec{background:#1a1a40;color:var(--cream);box-shadow:0 4px 0 #0a0a20;border:2px solid #3a3a70}
@@ -115,7 +120,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   <div class="part-row" id="part-row"></div>
   <div class="big">GET READY!</div>
   <div class="blurb" id="how-blurb">Just read each word out loud — the microphone is always listening.</div>
-  <button class="linkbtn" id="mode-btn"></button>
+  <div class="mode-row" id="mode-row">
+    <button class="mode-sq" data-mode="tap"><span class="mi">👆</span>TAP<small>tap 🎤, then read</small></button>
+    <button class="mode-sq" data-mode="auto"><span class="mi">📞</span>ALWAYS ON<small>just read</small></button>
+  </div>
   <button class="btn" id="go-btn">🚀 LAUNCH!</button>
 <!-- testing tools (hidden; un-hide this block if a computer has voice or microphone trouble) -->
   <div id="test-tools" style="display:none">
@@ -1031,11 +1039,12 @@ document.getElementById('voice-switch').onclick = function(){
   showVoiceSwitch(); document.getElementById('voice-test').onclick();
 };
 showVoiceSwitch();
-document.getElementById('mode-btn').onclick = function(){
-  MIC_MODE = MODE_ORDER[(MODE_ORDER.indexOf(MIC_MODE) + 1) % MODE_ORDER.length]; autoPaused = false; document.getElementById('mic').classList.remove('paused');
+[].forEach.call(document.querySelectorAll('#mode-row .mode-sq'), function(b){ b.onclick = function(){
+  MIC_MODE = b.getAttribute('data-mode'); autoPaused = false; document.getElementById('mic').classList.remove('paused');
   try { localStorage.setItem('wordwarp-micmode2', MIC_MODE); } catch(e) {}
+  if (IS_PHONE) { CALL = MIC_MODE === 'auto'; if (!CALL) MODE_BEFORE_CALL = MIC_MODE; try { localStorage.setItem('wordwarp-callmode', CALL ? '1' : '0'); } catch(e) {} boostVol(); }   // phones: ALWAYS ON is call mode
   showMode();
-};
+}; });
 document.getElementById('again-btn').onclick = function(){ G.part = G.nextPart; startRound(); };
 document.getElementById('same-btn').onclick = function(){ setPart(G.listId, G.part); startRound(); };
 refreshLessonBadges();
@@ -1085,6 +1094,7 @@ var IS_PHONE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
 function audioMode(recording){ try { if (IS_PHONE && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }   // iPhone: leave muffled 'call' mode as soon as the mic closes
 var MIC_MODE = IS_PHONE ? 'tap' : 'auto', autoPaused = false, autoFails = 0;
 try { MIC_MODE = localStorage.getItem('wordwarp-micmode2') || MIC_MODE; } catch(e) {}
+if (MIC_MODE === 'hold') MIC_MODE = 'tap';   // hold-to-read was retired: tap does the same job
 // CALL MODE (phones and tablets): like a phone call, the mic stays open the whole game — while the voice talks and between words —
 // so there are no mic beeps. Whatever it hears while the voice talks is thrown away, and the sound is boosted.
 var CALL = false; try { CALL = IS_PHONE && localStorage.getItem('wordwarp-callmode') !== '0'; } catch(e) { CALL = IS_PHONE; }
@@ -1097,10 +1107,9 @@ function toggleCall(){ CALL = !CALL; try { localStorage.setItem('wordwarp-callmo
   if (rec) killRec(rec); MIC_MODE = CALL ? 'auto' : (MODE_BEFORE_CALL === 'auto' && IS_PHONE ? 'tap' : MODE_BEFORE_CALL); autoPaused = false; boostVol(); showMode(); showCall();
   setStatus(readPrompt()); if (MIC_MODE === 'auto') setTimeout(startAuto, 300); }
 function showCall(){ var b = document.getElementById('call-btn'); if (!b) return; b.style.display = IS_PHONE ? '' : 'none'; b.textContent = CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
-var MODE_ORDER = ['tap', 'auto', 'hold'], MODE_NAMES = { tap: 'tap to read', auto: 'always listening', hold: 'hold to read' };
+var MODE_ORDER = ['tap', 'auto'], MODE_NAMES = { tap: 'tap to read', auto: 'always listening', hold: 'hold to read' };
 function showMode(){ showCall();
-  var next = MODE_ORDER[(MODE_ORDER.indexOf(MIC_MODE) + 1) % MODE_ORDER.length];
-  document.getElementById('mode-btn').textContent = '🎤 mode: ' + MODE_NAMES[MIC_MODE] + ' — switch to ' + MODE_NAMES[next];
+  [].forEach.call(document.querySelectorAll('#mode-row .mode-sq'), function(b){ b.classList.toggle('on', b.getAttribute('data-mode') === MIC_MODE); });
   document.getElementById('how-blurb').innerHTML = MIC_MODE === 'auto'
     ? 'Just read each word out loud — the microphone is always listening.<br>Tap 🎤 to pause.'
     : MIC_MODE === 'tap' ? 'Tap the red 🎤 button, then read the word out loud.'
