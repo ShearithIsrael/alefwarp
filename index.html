@@ -153,6 +153,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
   <div id="heard-line"><span class="hl-lab">I HEARD:</span> <span id="heard-text">—</span></div>
   <div id="status">Hold 🎤 and read!</div>
   <button id="mic" aria-label="Hold and read">🎤</button>
+  <button id="call-btn" onclick="toggleCall()" style="display:none;font:inherit;font-size:12px;letter-spacing:1px;color:#cfc8ff;background:rgba(0,0,0,.35);border:1px solid #ffffff33;border-radius:14px;padding:4px 12px;margin-top:8px;cursor:pointer;pointer-events:auto"></button>
 </div>
 
 <script>
@@ -518,7 +519,7 @@ var audioUnlocked = false;
 function unlockAudio(){
   try { if (AC && AC.state !== 'running') AC.resume(); } catch(e) {}
   if (audioUnlocked) return; audioUnlocked = true;
-  unlockVoiceAudio();
+  unlockVoiceAudio(); try { boostOut(); } catch(e) {}
   try { var c = ac(), b = c.createBuffer(1,1,22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch(e) {}
   try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch(e) {}
   if (false) {
@@ -528,19 +529,27 @@ function unlockAudio(){
 }
 function playMusic(){
   if (!musicOn || !musicBuf || musicSrc) return;
-  var c = ac(); musicGain = c.createGain(); musicGain.gain.value = 0.14; musicGain.connect(c.destination);
+  var c = ac(); musicGain = c.createGain(); musicGain.gain.value = 0.14; musicGain.connect(boostOut());
   musicSrc = c.createBufferSource(); musicSrc.buffer = musicBuf; musicSrc.loop = true; musicSrc.connect(musicGain); musicSrc.start();
 }
 function stopMusic(){ if (musicSrc) { try { musicSrc.stop(); } catch(e) {} musicSrc = null; } }
+var BOOST = null;   // phones in call mode: everything plays louder (a phone plays quietly while its mic is open), with a limiter so it doesn't crackle
+function boostOut(){ var c = ac(); if (!IS_PHONE) return c.destination; if (BOOST) return BOOST;
+  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2; comp.connect(c.destination);
+    var b = c.createGain(); b.connect(comp); BOOST = b; boostVol();
+    if (!voiceAudio) voiceAudio = new Audio(); c.createMediaElementSource(voiceAudio).connect(b);   // the recorded voice too
+  } catch(e) { if (!BOOST) return c.destination; }
+  return BOOST; }
+function boostVol(){ if (BOOST) try { BOOST.gain.value = CALL ? 2.5 : 1; } catch(e) {} }
 function duckMusic(on){ if (musicGain) { var c = ac(); musicGain.gain.setTargetAtTime(on ? 0.03 : 0.16, c.currentTime, 0.15); } }
 
 function tone(f, t, d, type, vol, slideTo){ var c = ac(), o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+  o.connect(g); g.connect(boostOut()); o.start(t); o.stop(t + d + 0.02); }
 function noise(t, d, vol, filt){ var c = ac(), n = Math.floor(c.sampleRate*d), b = c.createBuffer(1,n,c.sampleRate), ch = b.getChannelData(0);
   for (var i=0;i<n;i++) ch[i] = (Math.random()*2-1) * Math.pow(1-i/n, 2);
   var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = filt || 1800; g.gain.value = vol;
-  s.buffer = b; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); }
+  s.buffer = b; s.connect(f); f.connect(g); g.connect(boostOut()); s.start(t); }
 function sfxBoom(){ try { var t = ac().currentTime; noise(t, 0.9, 0.9, 900); tone(140, t, 0.6, 'sine', 0.8, 40);
   [784, 988, 1175, 1568].forEach(function(f,i){ tone(f, t + 0.12 + i*0.07, 0.25, 'triangle', 0.18); }); } catch(e) {} }
 function sfxWhoosh(){ try { var t = ac().currentTime; noise(t, 0.8, 0.5, 2500); tone(500, t, 0.7, 'sawtooth', 0.05, 90); } catch(e) {} }
@@ -604,8 +613,8 @@ function sayRecorded(src, fin, onFail){
   } catch(e) { onFail(); }
 }
 function sayWord(w, done){
-  var finished = false, started = false, fellBack = false;
-  function fin(){ if (finished) return; finished = true; try { if (voiceAudio && (VOICE_MODE === 'online' || VOICE_MODE === 'recorded') && !voiceAudio.ended) voiceAudio.pause(); } catch(e) {} duckMusic(false); if (done) setTimeout(done, 250); }
+  var finished = false, started = false, fellBack = false; voiceStarted();
+  function fin(){ if (finished) return; finished = true; voiceEnded(); try { if (voiceAudio && (VOICE_MODE === 'online' || VOICE_MODE === 'recorded') && !voiceAudio.ended) voiceAudio.pause(); } catch(e) {} duckMusic(false); if (done) setTimeout(done, 250); }
   function fallback(){ if (finished || fellBack) return; fellBack = true; try { speechSynthesis.cancel(); } catch(e) {} sayOnline(w, fin); }
   setTimeout(fin, 8000);                                  // never get stuck if no voice answers
   if (!HE_VOICE && 'speechSynthesis' in window) pickVoice();
@@ -963,7 +972,7 @@ function nextWord(){
 }
 function wordRead(){
   if (G.state !== 'fly') return;
-  G.state = 'boom'; stopListening(true);
+  G.state = 'boom'; if (CALL && rec) callRebase(); else stopListening(true);
   G.score++; G.results.push({ w: G.word, ok: true }); hud();
   explodeWord();
   setStatus('✅ Great reading!', 'ok');
@@ -971,7 +980,7 @@ function wordRead(){
 }
 function wordMissed(){
   if (G.state !== 'fly') return;
-  G.state = 'miss'; stopListening(true);
+  G.state = 'miss'; if (CALL && rec) callRebase(); else stopListening(true);
   flyer = null; sfxWhoosh(); warpTarget = 0.8; setTimeout(function(){ warpTarget = 0.06; }, 600);
   G.results.push({ w: G.word, ok: false });
   setStatus('Whoosh! Listen…', 'bad');
@@ -1076,8 +1085,20 @@ var IS_PHONE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
 function audioMode(recording){ try { if (IS_PHONE && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }   // iPhone: leave muffled 'call' mode as soon as the mic closes
 var MIC_MODE = IS_PHONE ? 'tap' : 'auto', autoPaused = false, autoFails = 0;
 try { MIC_MODE = localStorage.getItem('wordwarp-micmode2') || MIC_MODE; } catch(e) {}
+// CALL MODE (phones and tablets): like a phone call, the mic stays open the whole game — while the voice talks and between words —
+// so there are no mic beeps. Whatever it hears while the voice talks is thrown away, and the sound is boosted.
+var CALL = false; try { CALL = IS_PHONE && localStorage.getItem('wordwarp-callmode') !== '0'; } catch(e) { CALL = IS_PHONE; }
+var MODE_BEFORE_CALL = MIC_MODE; if (CALL) MIC_MODE = 'auto';
+var CALL_QUIET = 0;   // until this time, ignore what the mic hears (the voice just stopped)
+function callRebase(){ if (rec) rec._base = rec._len || 0; }   // forget everything heard so far
+function voiceStarted(){ if (CALL) { CALL_QUIET = Date.now() + 60000; callRebase(); } }
+function voiceEnded(){ if (!CALL) return; callRebase(); CALL_QUIET = Date.now() + 700; setTimeout(callRebase, 700); }   // her last words can arrive just after she stops
+function toggleCall(){ CALL = !CALL; try { localStorage.setItem('wordwarp-callmode', CALL ? '1' : '0'); } catch(e) {}
+  if (rec) killRec(rec); MIC_MODE = CALL ? 'auto' : (MODE_BEFORE_CALL === 'auto' && IS_PHONE ? 'tap' : MODE_BEFORE_CALL); autoPaused = false; boostVol(); showMode(); showCall();
+  setStatus(readPrompt()); if (MIC_MODE === 'auto') setTimeout(startAuto, 300); }
+function showCall(){ var b = document.getElementById('call-btn'); if (!b) return; b.style.display = IS_PHONE ? '' : 'none'; b.textContent = CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
 var MODE_ORDER = ['tap', 'auto', 'hold'], MODE_NAMES = { tap: 'tap to read', auto: 'always listening', hold: 'hold to read' };
-function showMode(){
+function showMode(){ showCall();
   var next = MODE_ORDER[(MODE_ORDER.indexOf(MIC_MODE) + 1) % MODE_ORDER.length];
   document.getElementById('mode-btn').textContent = '🎤 mode: ' + MODE_NAMES[MIC_MODE] + ' — switch to ' + MODE_NAMES[next];
   document.getElementById('how-blurb').innerHTML = MIC_MODE === 'auto'
@@ -1113,7 +1134,8 @@ function listen(mode){
   if (rec) return;
   if (!SR) { setStatus('Microphone not supported here', 'bad'); return; }
   unlockAudio(); heard = []; released = tap;
-  if (IS_PHONE) quietForMic();
+  if (IS_PHONE && !CALL) quietForMic();
+  if (CALL) { try { if (typeof stopMenuMusic === 'function') stopMenuMusic(false); } catch(e) {} }
   var wait = Math.max(0, 350 - (Date.now() - lastRecEnd));   // give the last recognizer time to let go of the mic
   var r;
   try { r = new SR(); } catch(err) { setStatus(micErrorText('start'), 'bad'); return; }
@@ -1126,9 +1148,11 @@ function listen(mode){
   r.onspeechstart = r.onsoundstart = function(){ gotSound = true; spoke = true; };
   r.onresult = function(ev){
     if (rec !== r) return;
+    r._len = ev.results.length;
+    if (CALL && (Date.now() < CALL_QUIET || G.state !== 'fly')) return;   // call mode: the voice is talking (or just stopped)
     heard = [];
-    for (var i = 0; i < ev.results.length; i++) for (var a = 0; a < ev.results[i].length; a++) { var ht = hebrewOnly(ev.results[i][a].transcript); if (ht) heard.push(ht); }
-    var finals = []; for (var j = 0; j < ev.results.length; j++) { var ft = hebrewOnly(ev.results[j][0].transcript); if (ft) finals.push(ft); }
+    for (var i = r._base || 0; i < ev.results.length; i++) for (var a = 0; a < ev.results[i].length; a++) { var ht = hebrewOnly(ev.results[i][a].transcript); if (ht) heard.push(ht); }
+    var finals = []; for (var j = r._base || 0; j < ev.results.length; j++) { var ft = hebrewOnly(ev.results[j][0].transcript); if (ft) finals.push(ft); }
     if (!heard.length) return;   // only English came back: treat it as nothing heard
     showHeard([finals.join(' ')].concat(heard.slice(1)));
     // check every piece it heard (each phrase, word and word-pair), so other sounds around the word don't matter
@@ -1248,7 +1272,7 @@ function startMenuMusic(){
   decodeTrack(i, function(){
     if (!menuWanted || menuSrc || !musicOn) return;
     var c = ac(); menuGain = c.createGain(); menuGain.gain.setValueAtTime(0.0001, c.currentTime);
-    menuGain.gain.exponentialRampToValueAtTime(0.16, c.currentTime + 1.2); menuGain.connect(c.destination);
+    menuGain.gain.exponentialRampToValueAtTime(0.16, c.currentTime + 1.2); menuGain.connect(boostOut());
     menuSrc = c.createBufferSource(); menuSrc.buffer = trackBufs[i]; menuSrc.loop = true; menuSrc.connect(menuGain); menuSrc.start();
     musicGain = menuGain; menuTrackPlaying = i;
   });
