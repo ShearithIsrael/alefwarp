@@ -116,7 +116,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 <div class="screen" id="s-ready">
   <div class="sub" id="ready-band">LESSONS 1–5</div>
   <div class="small" id="ready-pos" style="color:var(--cream)"></div>
-  <div class="part-lab">▶ CHOOSE A PART ◀</div>
+  <div class="mode-row" id="order-row" style="display:none">
+    <button class="mode-sq" data-order="order"><span class="mi">📖</span>IN ORDER<small>part by part</small></button>
+    <button class="mode-sq" data-order="mix"><span class="mi">🔀</span>MIX UP<small>all 5 lessons</small></button>
+  </div>
+  <div class="part-lab" id="part-lab">▶ CHOOSE A PART ◀</div>
   <div class="part-row" id="part-row"></div>
   <div class="big">GET READY!</div>
   <div class="blurb" id="how-blurb">Just read each word out loud — the microphone is always listening.</div>
@@ -470,11 +474,17 @@ function chooseList(id, name, first, last){
   unlockAudio();
   G.listId = id; G.listName = name; G.list = listFor(first, last);
   G.part = getPart(id); if (G.part >= partCount(G.list)) G.part = 0;
+  // MIX UP (lesson sets only): every word of the 5 lessons, shuffled, 10 per flight
+  G.isSet = id.slice(0, 3) === 'set'; G.mix = G.isSet && load('wordwarp-mix-' + id, false); G.deck = null; G.deckPos = 0; G.repeatMix = false;
+  document.getElementById('order-row').style.display = G.isSet ? '' : 'none';
   document.getElementById('ready-band').textContent = name;
   if (typeof showMode === 'function') showMode();
   showReadyPos(); showScreen('s-ready');
 }
 function showReadyPos(){
+  [].forEach.call(document.querySelectorAll('#order-row .mode-sq'), function(b){ b.classList.toggle('on', (b.getAttribute('data-order') === 'mix') === !!G.mix); });
+  document.getElementById('part-lab').style.display = document.getElementById('part-row').style.display = G.mix ? 'none' : '';
+  if (G.mix) { document.getElementById('ready-pos').textContent = '🔀 ALL ' + G.list.length + ' WORDS, MIXED UP · ' + ROUND_WORDS + ' PER FLIGHT'; return; }
   var P = partCount(G.list), r = partRange(G.list, G.part), done = getDone(G.listId);
   document.getElementById('ready-pos').textContent = 'PART ' + (G.part + 1) + ' OF ' + P + ' · WORDS ' + (r[0] + 1) + '–' + r[1] + ' OF ' + G.list.length;
   var row = document.getElementById('part-row'); row.innerHTML = '';
@@ -516,8 +526,16 @@ function refreshLessonBadges(){
 
 // The next words in page order, picking up where the last flight stopped
 function dealWords(){
-  var r = partRange(G.list, G.part);
-  return G.list.slice(r[0], r[1]).map(function(w){ var c = Object.assign({}, w); c.spellings = buildSpellings(w); return c; });
+  var pick;
+  if (G.mix) {
+    if (G.repeatMix && G.mixWords) pick = G.mixWords;
+    else {
+      if (!G.deck || G.deckPos >= G.deck.length) { G.deck = shuffle(G.list.slice()); G.deckPos = 0; }   // reshuffle once every word has flown
+      pick = G.mixWords = G.deck.slice(G.deckPos, G.deckPos + ROUND_WORDS); G.deckPos += pick.length;
+    }
+    G.repeatMix = false;
+  } else { var r = partRange(G.list, G.part); pick = G.list.slice(r[0], r[1]); }
+  return pick.map(function(w){ var c = Object.assign({}, w); c.spellings = buildSpellings(w); return c; });
 }
 
 // ════════════════════ AUDIO: music, sound effects, voice ════════════════════
@@ -1015,6 +1033,17 @@ function endRound(){
   document.getElementById('end-score').textContent = '⭐ ' + G.score + ' / ' + G.words.length + ' WORDS READ';
   var list = document.getElementById('end-list'); list.innerHTML = '';
   G.results.forEach(function(r){ var d = document.createElement('div'); d.className = r.ok ? 'y' : 'n'; d.textContent = r.w.w; list.appendChild(d); });
+  if (G.mix) {
+    var left = G.deck.length - G.deckPos;
+    document.getElementById('end-score').textContent = '🔀 MIXED · ⭐ ' + G.score + ' / ' + G.words.length + ' · ' + G.deckPos + ' OF ' + G.deck.length + ' WORDS FLOWN';
+    document.getElementById('again-btn').textContent = left > 0 ? '🔀 NEXT MIX' : '🔀 RESHUFFLE ALL';
+    document.getElementById('same-btn').textContent = '↺ SAME WORDS';
+    if (left <= 0) document.getElementById('end-title').textContent = '🏁 ALL ' + G.deck.length + ' WORDS FLOWN!';
+    showScreen('s-end');
+    if (G.score >= G.words.length / 2) { warpTarget = 1.2; setTimeout(function(){ warpTarget = 0.06; }, 1500); }
+    return;
+  }
+  document.getElementById('same-btn').textContent = '↺ SAME PART';
   var P = partCount(G.list), doneMap = getDone(G.listId);
   doneMap[G.part] = Math.max(doneMap[G.part] || 0, G.score); save('wordwarp-done-' + G.listId, doneMap);
   var allDone = true; for (var i = 0; i < P; i++) if (doneMap[i] == null) allDone = false;
@@ -1050,8 +1079,10 @@ showVoiceSwitch();
   if (IS_PHONE) { CALL = MIC_MODE === 'auto'; if (!CALL) MODE_BEFORE_CALL = MIC_MODE; try { localStorage.setItem('wordwarp-callmode', CALL ? '1' : '0'); } catch(e) {} boostVol(); }   // phones: ALWAYS ON is call mode
   showMode();
 }; });
-document.getElementById('again-btn').onclick = function(){ G.part = G.nextPart; startRound(); };
-document.getElementById('same-btn').onclick = function(){ setPart(G.listId, G.part); startRound(); };
+document.getElementById('again-btn').onclick = function(){ if (!G.mix) G.part = G.nextPart; startRound(); };
+document.getElementById('same-btn').onclick = function(){ if (G.mix) G.repeatMix = true; else setPart(G.listId, G.part); startRound(); };
+[].forEach.call(document.querySelectorAll('#order-row .mode-sq'), function(b){ b.onclick = function(){
+  G.mix = b.getAttribute('data-order') === 'mix'; save('wordwarp-mix-' + G.listId, G.mix); G.deck = null; G.deckPos = 0; showReadyPos(); }; });
 refreshLessonBadges();
 
 // ════════════════════ MICROPHONE (hold to read, like Alef Wars Level 5) ════════════════════
