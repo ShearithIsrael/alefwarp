@@ -457,7 +457,7 @@ function heardMatches(word, guesses){
 }
 
 // ════════════════════ SCREENS ════════════════════
-var AW_BAR = window.AW ? AW.topBar(AW_GAME, { me: function () { return G.run; }, scoresRight: 'max(62px, calc(env(safe-area-inset-right, 0px) + 52px))' }) : null;
+var AW_BAR = window.AW ? AW.topBar('alefwarp', { me: function () { return G.run; }, scoresRight: 'max(62px, calc(env(safe-area-inset-right, 0px) + 52px))' }) : null;
 function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.id === id); }); if (AW_BAR) AW_BAR.show(id !== 'none'); }
 function shuffle(a){ for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 
