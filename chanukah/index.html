@@ -1084,6 +1084,7 @@ var holding = false, lastRecEnd = 0, recWatch = null;
 // Microphone mode: 'auto' = always listening while a word flies (default) · 'hold' = hold the 🎤 button to read
 // Microphone modes: 'tap' = tap 🎤, then read (best on phones) · 'auto' = always listening (best on computers) · 'hold' = hold 🎤 while reading
 var IS_PHONE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /iPhone|iPad|Android/i.test(navigator.userAgent);
+function audioMode(recording){ try { if (IS_PHONE && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }   // iPhone/iPad: leave muffled 'call' mode as soon as the mic closes
 var MIC_MODE = IS_PHONE ? 'tap' : 'auto', autoPaused = false, autoFails = 0;
 try { MIC_MODE = localStorage.getItem('wordwarp-micmode2') || MIC_MODE; } catch(e) {}
 var MODE_ORDER = ['tap', 'auto', 'hold'], MODE_NAMES = { tap: 'tap to read', auto: 'always listening', hold: 'hold to read' };
@@ -1187,6 +1188,7 @@ function listen(mode){
   else setStatus('🎤 Get ready…');   // turns green with "Now read it!" the moment the mic is open
   function go(){
     if (rec !== r) return;
+    audioMode(true);
     try { r.start(); }
     catch(err) {   // the browser still thinks an old recognizer is running — wait a moment and try once more
       setTimeout(function(){ if (rec !== r) return; try { r.start(); } catch(e2) { endRec(r); setStatus('Let go and hold 🎤 again', 'bad'); } }, 400);
@@ -1213,7 +1215,8 @@ function hintWord(what){
     });
   }, 350);
 }
-function endRec(r){ if (r && rec !== r) return; rec = null; lastRecEnd = Date.now(); clearTimeout(recWatch); document.getElementById('mic').classList.remove('listening'); }
+function endRec(r){ if (r && rec !== r) return; rec = null; lastRecEnd = Date.now(); clearTimeout(recWatch); document.getElementById('mic').classList.remove('listening'); audioMode(false);
+  if (IS_PHONE) setTimeout(function(){ try { if (AC && AC.state !== 'running') AC.resume(); } catch(e) {} }, 300); }
 function killRec(r){   // shut a recognizer down completely and forget about it
   if (!r) return; r.onresult = r.onend = r.onerror = r.onstart = r.onaudiostart = null;
   try { r.abort(); } catch(e) {}

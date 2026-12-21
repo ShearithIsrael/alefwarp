@@ -582,7 +582,10 @@ function boostOut(){ var c = ac(); if (!IS_PHONE) return c.destination; if (BOOS
     if (!voiceAudio) voiceAudio = new Audio(); c.createMediaElementSource(voiceAudio).connect(b);   // the recorded voice too
   } catch(e) { if (!BOOST) return c.destination; }
   return BOOST; }
-function boostVol(){ if (BOOST) try { BOOST.gain.value = CALL ? 2.5 : 1; } catch(e) {} }
+function boostVol(){ if (BOOST) try { BOOST.gain.value = inCall() ? 2.5 : 1; } catch(e) {} }
+// "in a call": ALWAYS ON is picked and a flight is on. Only then does the sound stay in microphone mode (and boosted).
+function inCall(){ return CALL && !autoPaused && G.state !== 'idle'; }
+function closeMic(){ if (rec) killRec(rec); audioMode(false); boostVol(); }   // flight over: let go of the mic, back to normal sound
 function duckMusic(on){ if (musicGain) { var c = ac(); musicGain.gain.setTargetAtTime(on ? 0.03 : 0.16, c.currentTime, 0.15); } }
 
 function tone(f, t, d, type, vol, slideTo){ var c = ac(), o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
@@ -645,8 +648,34 @@ function showVoiceSwitch(){
 // Recorded voice: voices.js (made on a Mac with its Israeli Hebrew voice) holds every word as audio.
 // When it's there, the game plays those recordings — same Israeli voice on every computer, iPad and phone.
 function recordedFor(w){ var R = window.WW_VOICES; if (!R || !w) return null; return R[w.w] || R[(w.w || '').normalize('NFC')] || null; }
+// Phones and tablets: the clip is decoded ahead of time and played straight into the game's own sound.
+// (An <audio> element starts late while the mic is open, and the first bit of the word could get lost.)
+var clipSrc = '', clipReady = null, clipNode = null;
+function loadClip(src){
+  if (clipSrc === src && clipReady) return clipReady;
+  clipSrc = src;
+  return clipReady = new Promise(function(ok, no){
+    var bin = atob(src.slice(src.indexOf(',') + 1)), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    ac().decodeAudioData(arr.buffer, ok, no);
+  });
+}
+function stopClip(){ var n = clipNode; clipNode = null; if (n) { n.onended = null; try { n.stop(); } catch(e) {} } }
+function playClip(src, fin, onFail){
+  var c = ac(), awake = c.state === 'running' ? null : Promise.race([c.resume(), new Promise(function(r){ setTimeout(r, 800); })]);
+  Promise.all([loadClip(src), awake]).then(function(got){
+    stopClip();
+    var n = c.createBufferSource(); n.buffer = got[0]; n.connect(boostOut());
+    n.onended = function(){ if (clipNode === n) { clipNode = null; fin(); } };
+    clipNode = n; n.start(c.currentTime + 0.05);
+  }).catch(function(){ clipReady = null; onFail(); });
+}
 function sayRecorded(src, fin, onFail){
   VOICE_MODE = 'recorded';
+  if (IS_PHONE && /^data:/.test(src)) { playClip(src, fin, function(){ sayRecordedTag(src, fin, onFail); }); return; }
+  sayRecordedTag(src, fin, onFail);
+}
+function sayRecordedTag(src, fin, onFail){
   try {
     if (!voiceAudio) voiceAudio = new Audio();
     voiceAudio.onended = fin; voiceAudio.onerror = onFail;
@@ -656,7 +685,7 @@ function sayRecorded(src, fin, onFail){
 }
 function sayWord(w, done){
   var finished = false, started = false, fellBack = false; voiceStarted();
-  function fin(){ if (finished) return; finished = true; voiceEnded(); try { if (voiceAudio && (VOICE_MODE === 'online' || VOICE_MODE === 'recorded') && !voiceAudio.ended) voiceAudio.pause(); } catch(e) {} duckMusic(false); if (done) setTimeout(done, 250); }
+  function fin(){ if (finished) return; finished = true; voiceEnded(); stopClip(); try { if (voiceAudio && (VOICE_MODE === 'online' || VOICE_MODE === 'recorded') && !voiceAudio.ended) voiceAudio.pause(); } catch(e) {} duckMusic(false); if (done) setTimeout(done, 250); }
   function fallback(){ if (finished || fellBack) return; fellBack = true; try { speechSynthesis.cancel(); } catch(e) {} sayOnline(w, fin); }
   setTimeout(fin, 8000);                                  // never get stuck if no voice answers
   if (!HE_VOICE && 'speechSynthesis' in window) pickVoice();
@@ -1008,7 +1037,8 @@ function nextWord(){
   G.word = G.words[G.round]; hud();
   // a little faster as the round goes on (≈ 15 s for the first word, ≈ 10 s by the end)
   flyer = { word: G.word, z: 1, t: 0, speed: (1 - 0.16) / (15 - G.round * 0.5), state: 'fly' };
-  G.state = 'fly';
+  G.state = 'fly'; boostVol();
+  if (IS_PHONE) { var clip = recordedFor(G.word); if (clip && /^data:/.test(clip)) loadClip(clip).catch(function(){ clipReady = null; }); }   // have the voice ready
   setStatus(readPrompt());
   if (MIC_MODE === 'auto') setTimeout(startAuto, 300);
 }
@@ -1019,7 +1049,7 @@ function wordRead(){
   G.score++; G.results.push({ w: G.word, ok: true }); hud();
   explodeWord();
   setStatus('✅ Great reading! +' + pts + (G.streak > 1 ? '  🔥×' + G.streak : ''), 'ok');
-  setTimeout(function(){ showReveal(G.word, '⭐ YOU READ IT!', '#3de89a'); sayWord(G.word, afterReveal); }, 650);
+  setTimeout(function(){ showReveal(G.word, '⭐ YOU READ IT!', '#3de89a'); sayWord(G.word, afterReveal); }, CALL ? 1000 : 650);   // mic open: wait until the boom is completely over, or it swallows her first sound
 }
 function wordMissed(){
   if (G.state !== 'fly') return;
@@ -1027,7 +1057,7 @@ function wordMissed(){
   flyer = null; sfxWhoosh(); warpTarget = 0.8; setTimeout(function(){ warpTarget = 0.06; }, 600);
   G.results.push({ w: G.word, ok: false }); G.streak = 0;
   setStatus('Whoosh! Listen…', 'bad');
-  setTimeout(function(){ showReveal(G.word, 'LISTEN AND TRY NEXT TIME', '#ff9a9a'); sayWord(G.word, afterReveal); }, 400);
+  setTimeout(function(){ showReveal(G.word, 'LISTEN AND TRY NEXT TIME', '#ff9a9a'); sayWord(G.word, afterReveal); }, CALL ? 900 : 400);
 }
 function afterReveal(){ setTimeout(function(){ G.round++; nextWord(); }, 1300); }
 // shofar: ram's horn (pixel art), not the 📯 postal-horn emoji
@@ -1051,7 +1081,7 @@ function postFlight(){
   if (who && G.total > 0) AW.post(AW_GAME, { score: G.total, level: level, detail: G.read + ' words', run: G.run });
 }
 function endRound(){
-  G.state = 'idle'; flyer = null;
+  G.state = 'idle'; flyer = null; closeMic();
   document.getElementById('hud').classList.remove('on'); document.getElementById('controls').classList.remove('on');
   document.getElementById('end-title').textContent = G.score >= G.words.length * 0.8 ? '🏆 SUPER READER!' : (G.score >= G.words.length / 2 ? 'MISSION COMPLETE!' : 'GOOD FLYING!');
   document.getElementById('end-score').textContent = '⭐ ' + G.score + ' / ' + G.words.length + ' WORDS READ';
@@ -1175,7 +1205,7 @@ function showMode(){ showCall();
 }
 function readPrompt(){ return MIC_MODE === 'auto' ? (autoPaused ? '⏸ Paused — tap 🎤 to listen' : '🎤 Read the word out loud!') : MIC_MODE === 'tap' ? 'Tap 🎤 and read!' : 'Hold 🎤 and read!'; }
 function startAuto(){
-  if (MIC_MODE !== 'auto' || autoPaused || G.state !== 'fly' || rec) return;
+  if (MIC_MODE !== 'auto' || autoPaused || G.state !== 'fly' || rec || document.hidden) return;
   listen(true);
 }
 function startListening(e){
@@ -1185,7 +1215,7 @@ function startListening(e){
     autoPaused = !autoPaused;
     if (autoPaused) { if (rec) killRec(rec); document.getElementById('mic').classList.add('paused'); }
     else { document.getElementById('mic').classList.remove('paused'); autoFails = 0; startAuto(); }
-    setStatus(readPrompt()); return;
+    boostVol(); setStatus(readPrompt()); return;
   }
   if (MIC_MODE === 'tap') {   // tap once to start; it stops by itself when you finish (or tap again to stop)
     if (rec) { released = true; try { rec.stop(); } catch(x) { killRec(rec); } setStatus('⏳ Checking…'); return; }
@@ -1235,7 +1265,7 @@ function listen(mode){
     var wasReleased = released; endRec(r);
     if (auto) {
       if (ev.error === 'no-speech' || ev.error === 'network') return;          // onend restarts it
-      autoPaused = true; document.getElementById('mic').classList.add('paused');
+      autoPaused = true; closeMic(); document.getElementById('mic').classList.add('paused');
       setStatus(micErrorText(ev.error), 'bad'); return;
     }
     if (ev.error === 'no-speech' && spoke && G.word && !G.word.mean && (G.blankTries = (G.blankTries || 0) + 1) >= 2) { showHeard(['🎤 ✓'], 'ok'); wordRead(); return; }
@@ -1249,7 +1279,7 @@ function listen(mode){
     if (auto) {   // the browser stops listening now and then — just start again
       if (autoPaused) return;
       autoFails = gotSound ? 0 : autoFails + 1;
-      if (autoFails >= 4) { autoPaused = true; document.getElementById('mic').classList.add('paused'); setStatus('🎤 The microphone keeps stopping — tap 🎤 to try again', 'bad'); return; }
+      if (autoFails >= 4) { autoPaused = true; closeMic(); document.getElementById('mic').classList.add('paused'); setStatus('🎤 The microphone keeps stopping — tap 🎤 to try again', 'bad'); return; }
       setTimeout(startAuto, 250); return;
     }
     if (heard.length && G.word && heardMatches(G.word, heard)) { showHeard(heard, 'ok'); wordRead(); return; }
@@ -1297,7 +1327,8 @@ function hintWord(what){
     });
   }, 350);
 }
-function endRec(r){ if (r && rec !== r) return; rec = null; lastRecEnd = Date.now(); clearTimeout(recWatch); document.getElementById('mic').classList.remove('listening'); audioMode(false);
+function endRec(r){ if (r && rec !== r) return; rec = null; lastRecEnd = Date.now(); clearTimeout(recWatch); document.getElementById('mic').classList.remove('listening');
+  if (!inCall()) audioMode(false);   // in a call the recognizer restarts by itself now and then: switching the sound mode there would cut the voice
   if (IS_PHONE) setTimeout(function(){ try { if (AC && AC.state !== 'running') AC.resume(); } catch(e) {} }, 300); }   // phones leave the sound asleep after the mic
 // Phones and tablets can't listen and play sound at the same time: stop anything playing before the mic opens.
 function quietForMic(){
@@ -1312,6 +1343,13 @@ function killRec(r){   // shut a recognizer down completely and forget about it
 }
 function stopListening(silent){ if (!rec) return; if (silent) { killRec(rec); return; } released = true; try { rec.stop(); } catch(e) { killRec(rec); } }
 function releaseMic(e){ if (e) e.preventDefault(); holding = false; if (MIC_MODE !== 'hold') return; if (rec) { released = true; try { rec.stop(); } catch(x) { killRec(rec); } setStatus('⏳ Checking…'); } }
+// leaving for another app, tab or game: let go of the mic; coming back: carry on
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) { if (rec) killRec(rec); audioMode(false); return; }
+  try { if (AC && AC.state !== 'running') AC.resume(); } catch(e) {}
+  if (inCall()) audioMode(true);
+  setTimeout(startAuto, 300);
+});
 var mic = document.getElementById('mic');
 mic.addEventListener('touchstart', startListening, { passive: false });
 mic.addEventListener('touchend', releaseMic, { passive: false });
