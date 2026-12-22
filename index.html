@@ -1073,9 +1073,16 @@ function showReveal(w, tag, color){
   document.getElementById('reveal').classList.add('on');
 }
 function hideReveal(){ document.getElementById('reveal').classList.remove('on'); }
+function levelName(){
+  var m = /^L(\d+)$/.exec(G.listId), s = /^set(\d+)$/.exec(G.listId);
+  return m ? 'Lesson ' + m[1] : s ? 'L' + (s[1] * 5 + 1) + '–' + (s[1] * 5 + 5) + ' mix' : String(G.listName || '').replace(/[^\w –]/g, '').trim();
+}
+// play log: one line in the sheet for every flight, finished or not
+if (window.AW && AW.track) AW.track(AW_GAME, function(){
+  return { on: G.state !== 'idle', id: G.results, score: G.points || 0, level: levelName(), detail: G.score + ' of ' + G.words.length + ' words read' }; });
 function postFlight(){
-  var who = window.AW && AW.player(), m = /^L(\d+)$/.exec(G.listId), s = /^set(\d+)$/.exec(G.listId);
-  var level = m ? 'Lesson ' + m[1] : s ? 'L' + (s[1] * 5 + 1) + '–' + (s[1] * 5 + 5) + ' mix' : String(G.listName || '').replace(/[^\w –]/g, '').trim();
+  var who = window.AW && AW.player();
+  var level = levelName();
   document.getElementById('end-pts').textContent = '+' + G.points.toLocaleString() + ' POINTS · TOTAL ' + G.total.toLocaleString();
   document.getElementById('end-who').textContent = who ? (G.total > 0 ? '🏆 On the board for ' + who.name : '') : '👤 Pick a player (top left) to put your points on the board';
   if (who && G.total > 0) AW.post(AW_GAME, { score: G.total, level: level, detail: G.read + ' words', run: G.run });
