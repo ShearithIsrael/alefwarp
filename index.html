@@ -587,7 +587,7 @@ function boostOut(){ var c = ac(); if (!IS_PHONE) return c.destination; if (BOOS
 var BOOST_LIM = null, BOOST_ON = null;
 function boostVol(){ if (!BOOST) return; var on = inCall(); if (on === BOOST_ON) return; BOOST_ON = on;
   try { BOOST.disconnect(); } catch(e) {}
-  try { BOOST.gain.value = on ? 2.5 : 1; BOOST.connect(on ? BOOST_LIM : AC.destination); } catch(e) { try { BOOST.connect(AC.destination); } catch(x) {} } }
+  try { BOOST.gain.value = on ? 1.5 : 1; BOOST.connect(on ? BOOST_LIM : AC.destination); } catch(e) { try { BOOST.connect(AC.destination); } catch(x) {} } }
 // "in a call": ALWAYS ON is picked and a flight is on. Only then does the sound stay in microphone mode (and boosted).
 function inCall(){ return CALL && !autoPaused && G.state !== 'idle'; }
 function closeMic(){ if (rec) killRec(rec); audioMode(false); boostVol(); }   // flight over: let go of the mic, back to normal sound
