@@ -577,12 +577,17 @@ function playMusic(){
 function stopMusic(){ if (musicSrc) { try { musicSrc.stop(); } catch(e) {} musicSrc = null; } }
 var BOOST = null;   // phones in call mode: everything plays louder (a phone plays quietly while its mic is open), with a limiter so it doesn't crackle
 function boostOut(){ var c = ac(); if (!IS_PHONE) return c.destination; if (BOOST) return BOOST;
-  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2; comp.connect(c.destination);
-    var b = c.createGain(); b.connect(comp); BOOST = b; boostVol();
+  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2;
+    var trim = c.createGain(); trim.gain.value = 0.85; comp.connect(trim); trim.connect(c.destination);   // headroom, so loud starts don't crackle
+    var b = c.createGain(); BOOST_LIM = comp; BOOST = b; boostVol();
     if (!voiceAudio) voiceAudio = new Audio(); c.createMediaElementSource(voiceAudio).connect(b);   // the recorded voice too
   } catch(e) { if (!BOOST) return c.destination; }
   return BOOST; }
-function boostVol(){ if (BOOST) try { BOOST.gain.value = inCall() ? 2.5 : 1; } catch(e) {} }
+// the boost and limiter only during a call-mode flight; the rest of the time the sound goes straight out
+var BOOST_LIM = null, BOOST_ON = null;
+function boostVol(){ if (!BOOST) return; var on = inCall(); if (on === BOOST_ON) return; BOOST_ON = on;
+  try { BOOST.disconnect(); } catch(e) {}
+  try { BOOST.gain.value = on ? 2.5 : 1; BOOST.connect(on ? BOOST_LIM : AC.destination); } catch(e) { try { BOOST.connect(AC.destination); } catch(x) {} } }
 // "in a call": ALWAYS ON is picked and a flight is on. Only then does the sound stay in microphone mode (and boosted).
 function inCall(){ return CALL && !autoPaused && G.state !== 'idle'; }
 function closeMic(){ if (rec) killRec(rec); audioMode(false); boostVol(); }   // flight over: let go of the mic, back to normal sound
