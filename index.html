@@ -1037,7 +1037,9 @@ function nextWord(){
   G.word = G.words[G.round]; hud();
   // a little faster as the round goes on (≈ 15 s for the first word, ≈ 10 s by the end)
   flyer = { word: G.word, z: 1, t: 0, speed: (1 - 0.16) / (15 - G.round * 0.5), state: 'fly' };
-  G.state = 'fly'; boostVol();
+  G.state = 'fly'; boostVol(); G.micResets = 0;
+  // ALWAYS ON: if the iPad closed the mic while she talked, go back to normal sound now (she's done), so the mic restarts cleanly
+  if (inCall() && !rec) audioMode(false);
   if (IS_PHONE) { var clip = recordedFor(G.word); if (clip && /^data:/.test(clip)) loadClip(clip).catch(function(){ clipReady = null; }); }   // have the voice ready
   setStatus(readPrompt());
   if (MIC_MODE === 'auto') setTimeout(startAuto, 300);
@@ -1272,6 +1274,7 @@ function listen(mode){
     var wasReleased = released; endRec(r);
     if (auto) {
       if (ev.error === 'no-speech' || ev.error === 'network') return;          // onend restarts it
+      if (ev.error !== 'not-allowed' && !G.micResets) { G.micResets = 1; audioMode(false); setTimeout(startAuto, 600); return; }   // one fresh start before giving up
       autoPaused = true; closeMic(); document.getElementById('mic').classList.add('paused');
       setStatus(micErrorText(ev.error), 'bad'); return;
     }
@@ -1287,6 +1290,7 @@ function listen(mode){
       if (autoPaused) return;
       autoFails = gotSound ? 0 : autoFails + 1;
       if (autoFails >= 4) { autoPaused = true; closeMic(); document.getElementById('mic').classList.add('paused'); setStatus('🎤 The microphone keeps stopping — tap 🎤 to try again', 'bad'); return; }
+      if (!gotSound) audioMode(false);   // it never really opened: reset the sound mode before the next try
       setTimeout(startAuto, 250); return;
     }
     if (heard.length && G.word && heardMatches(G.word, heard)) { showHeard(heard, 'ok'); wordRead(); return; }
@@ -1315,7 +1319,7 @@ function listen(mode){
     // if the microphone never actually opened, throw this recognizer away so the next press starts clean
     clearTimeout(recWatch);
     recWatch = setTimeout(function(){ if (rec === r && !gotSound) { killRec(r);
-      if (auto) { autoFails++; if (autoFails < 4) setTimeout(startAuto, 300); } else setStatus(tap ? 'Tap 🎤 again' : 'Let go and hold 🎤 again', 'bad'); } }, 2500);
+      if (auto) { autoFails++; audioMode(false); if (autoFails < 4) setTimeout(startAuto, 300); } else setStatus(tap ? 'Tap 🎤 again' : 'Let go and hold 🎤 again', 'bad'); } }, 2500);
   }
   if (wait > 0) setTimeout(go, wait); else go();   // no delay when possible: phones only allow the mic to start right from the tap
   // in hold mode, never listen forever
