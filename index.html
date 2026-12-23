@@ -1043,8 +1043,8 @@ function nextWord(){
   // a little faster as the round goes on (≈ 15 s for the first word, ≈ 10 s by the end)
   flyer = { word: G.word, z: 1, t: 0, speed: (1 - 0.16) / (15 - G.round * 0.5), state: 'fly' };
   G.state = 'fly'; boostVol(); G.micResets = 0;
-  // ALWAYS ON: if the iPad closed the mic while she talked, go back to normal sound now (she's done), so the mic restarts cleanly
-  if (inCall() && !rec) audioMode(false);
+  // ALWAYS ON: if the iPad closed the mic while she talked, startAuto below reopens it. The sound mode stays put: switching it
+  // back and forth in mid-flight can leave the iPad quieter. Only a mic that fails to reopen resets it (r.onerror, r.onend, recWatch).
   if (IS_PHONE) { var clip = recordedFor(G.word); if (clip && /^data:/.test(clip)) loadClip(clip).catch(function(){ clipReady = null; }); }   // have the voice ready
   setStatus(readPrompt());
   if (MIC_MODE === 'auto') setTimeout(startAuto, 300);
